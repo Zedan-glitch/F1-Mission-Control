@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Zedan's Pit Wall · F1 2026</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600;700;900&family=Playfair+Display:ital,wght@0,900;1,900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #e10600;
+            --bg: #f5f5f0;
+            --dark: #0a0a0a;
+            --panel: #ffffff;
+            --border: #e0e0e0;
+            --text: #111111;
+            --muted: #888888;
+            --mono: 'JetBrains Mono', monospace;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ======== TOP TICKER ======== */
+        #top-ticker {
+            background: var(--dark);
+            height: 32px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            border-bottom: 2px solid var(--accent);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .ticker-label {
+            background: var(--accent);
+            color: white;
+            font-family: var(--mono);
+            font-size: 0.6rem;
+            font-weight: 700;
+            padding: 0 12px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+            letter-spacing: 1px;
+            flex-shrink: 0;
+        }
+        .ticker-content { flex: 1; overflow: hidden; }
+        .ticker-scroll { display: flex; animation: tickerMove 60s linear infinite; white-space: nowrap; }
+        .ticker-item { font-family: var(--mono); font-size: 0.65rem; color: #ccc; padding: 0 30px; letter-spacing: 0.5px; }
+        .ticker-item span { color: var(--accent); font-weight: 700; }
+        @keyframes tickerMove { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+        /* ======== HERO NAMEPLATE ======== */
+        #hero-nameplate {
+            padding: 20px 5% 12px;
+            background: white;
+            border-bottom: 3px solid var(--accent);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+        .hero-left { display: flex; align-items: baseline; }
+        .hero-name { font-family: 'Playfair Display', serif; font-weight: 900; font-size: 3.2rem; color: var(--dark); line-height: 1; }
+        .hero-pit-wall { font-family: 'Playfair Display', serif; font-weight: 900; font-style: italic; font-size: 3.2rem; color: var(--accent); line-height: 1; margin-left: 10px; }
+        
+        .hero-right { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+        .hero-greeting { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+        .hero-sys { font-family: var(--mono); font-size: 0.55rem; color: #bbb; letter-spacing: 1px; }
+        .live-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: white; font-family: var(--mono); font-size: 0.6rem; font-weight: 700; padding: 4px 12px; letter-spacing: 1.5px; margin-top: 4px; }
+        .live-badge .dot { width: 6px; height: 6px; background: white; border-radius: 50%; animation: blink 1s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+        /* ======== NAV TABS ======== */
+        #main-nav {
+            background: white;
+            border-bottom: 1px solid var(--border);
+            padding: 0 5%;
+            display: flex;
+            gap: 32px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        #main-nav::-webkit-scrollbar { display: none; }
+        .nav-tab { font-family: var(--mono); font-size: 0.65rem; letter-spacing: 2px; color: var(--muted); padding: 15px 0; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: 0.2s; }
+        .nav-tab.active, .nav-tab:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+        /* ======== MAIN CONTENT ======== */
+        #main-content { padding: 24px 5%; display: flex; flex-direction: column; gap: 24px; }
+
+        /* ======== NEXT RACE HERO CARD ======== */
+        #next-race-card {
+            background: var(--dark);
+            color: white;
+            border-radius: 4px;
+            padding: 30px;
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+        #next-race-card::after {
+            content: ''; position: absolute; top: 0; right: 0; width: 200px; height: 100%;
+            background: repeating-linear-gradient(45deg, #1a1a1a 0, #1a1a1a 2px, transparent 2px, transparent 14px);
+            opacity: 0.3;
+        }
+        .race-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: white; font-family: var(--mono); font-size: 0.65rem; font-weight: 700; padding: 6px 14px; letter-spacing: 2px; margin-bottom: 15px; }
+        .race-name-large { font-family: 'Playfair Display', serif; font-size: 3.5rem; font-weight: 900; line-height: 0.9; margin-bottom: 20px; }
+        .race-name-large em { color: var(--accent); font-style: italic; }
+        .race-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 20px; }
+        .rd-label { font-family: var(--mono); font-size: 0.55rem; color: #666; letter-spacing: 1px; display: block; margin-bottom: 4px; }
+        .rd-value { font-family: var(--mono); font-size: 0.85rem; color: #ddd; }
+        .rd-value.accent { color: var(--accent); }
+
+        .countdown-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; z-index: 2; position: relative; }
+        .cd-block { background: #1a1a1a; border: 1px solid #333; padding: 15px 5px; text-align: center; }
+        .cd-num { font-family: var(--mono); font-size: 2rem; font-weight: 700; color: white; line-height: 1; }
+        .cd-unit { font-family: var(--mono); font-size: 0.5rem; color: #666; letter-spacing: 1px; margin-top: 4px; }
+
+        /* ======== CALENDAR SCROLL ======== */
+        .section-title { font-family: 'Playfair Display', serif; font-size: 1.5rem; margin-bottom: 14px; }
+        .section-title em { color: var(--accent); font-style: italic; }
+        #calendar-scroll { display: flex; overflow-x: auto; border: 1px solid var(--border); background: white; }
+        .cal-race { flex: 0 0 130px; padding: 15px; border-right: 1px solid var(--border); cursor: pointer; transition: 0.2s; }
+        .cal-race:hover { background: #fafafa; }
+        .cal-race.active { border-top: 3px solid var(--accent); background: #fff8f8; }
+        .cal-race.next { background: var(--dark); color: white; border-top: 3px solid var(--accent); }
+        .cal-rnd { font-family: var(--mono); font-size: 0.55rem; color: var(--muted); }
+        .cal-name { font-size: 0.85rem; font-weight: 700; margin-top: 4px; }
+        .cal-date { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); margin-top: 4px; }
+
+        /* ======== STANDINGS THREE COLUMN ======== */
+        #standings-section { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 20px; }
+        .standings-panel { background: white; border: 1px solid var(--border); border-radius: 2px; }
+        .panel-header { padding: 15px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .panel-title { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 900; }
+        .panel-title em { color: var(--accent); }
+        .panel-subtitle { font-family: var(--mono); font-size: 0.55rem; color: var(--muted); }
+
+        .row-item { display: flex; align-items: center; padding: 12px 15px; border-bottom: 1px solid #f5f5f5; cursor: pointer; transition: 0.15s; }
+        .row-item:hover { background: #fafafa; }
+        .pos-col { width: 30px; font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+        .pos-col.top3 { color: var(--accent); font-weight: 700; }
+        .main-col { flex: 1; }
+        .sub-col { text-align: right; font-family: var(--mono); }
+        .val-main { font-size: 0.9rem; font-weight: 700; }
+        .val-sub { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); }
+        .num-badge { font-family: var(--mono); font-size: 0.55rem; padding: 2px 5px; color: white; border-radius: 2px; margin-left: 6px; }
+
+        /* Constructor Bars */
+        .con-line { width: 4px; height: 32px; border-radius: 2px; margin-right: 12px; }
+        .con-bar-outer { height: 3px; background: #eee; margin-top: 6px; width: 100%; border-radius: 1px; }
+        .con-bar-inner { height: 100%; transition: 0.8s ease; }
+
+        /* Paddock Stories */
+        .story-card { padding: 15px; border-bottom: 1px solid #f5f5f5; cursor: pointer; }
+        .story-tag { font-family: var(--mono); font-size: 0.5rem; font-weight: 700; padding: 3px 8px; color: white; display: inline-block; margin-bottom: 8px; }
+        .tag-red { background: var(--accent); }
+        .tag-dark { background: var(--dark); }
+        .story-head { font-size: 0.85rem; font-weight: 700; line-height: 1.3; margin-bottom: 5px; }
+        .story-body { font-size: 0.7rem; color: var(--muted); line-height: 1.4; }
+
+        /* ======== TELEMETRY ======== */
+        #telemetry-section { background: var(--dark); padding: 20px; border-radius: 4px; border: 1px solid #333; }
+        .telem-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; border-bottom: 1px solid #222; padding-bottom: 15px; }
+        .telem-stat { font-family: var(--mono); }
+        .ts-label { font-size: 0.55rem; color: #555; display: block; letter-spacing: 1px; }
+        .ts-value { font-size: 0.9rem; color: #eee; font-weight: 700; }
+        .chart-area { height: 300px; margin-top: 20px; }
+
+        /* ======== RESPONSIVE ======== */
+        @media (max-width: 1024px) {
+            #standings-section { grid-template-columns: 1fr 1fr; }
+            #standings-section > :last-child { grid-column: span 2; }
+        }
+        @media (max-width: 768px) {
+            .hero-name, .hero-pit-wall { font-size: 2.2rem; }
+            #next-race-card { grid-template-columns: 1fr; }
+            .race-name-large { font-size: 2.5rem; }
+            #standings-section { grid-template-columns: 1fr; }
+            #standings-section > :last-child { grid-column: span 1; }
+            .chart-area { height: 220px; }
+        }
+
+        #footer-strip { background: var(--dark); height: 32px; display: flex; align-items: center; border-top: 2px solid var(--accent); margin-top: 30px; }
+    </style>
+</head>
+<body>
+
+<div id="top-ticker">
+    <div class="ticker-label">LIVE FEED</div>
+    <div class="ticker-content"><div class="ticker-scroll" id="top-ticker-scroll"></div></div>
+</div>
+
+<div id="hero-nameplate">
+    <div class="hero-left">
+        <span class="hero-name">Zedan's</span>
+        <span class="hero-pit-wall">Pit Wall.</span>
+    </div>
+    <div class="hero-right">
+        <span class="hero-greeting">Good evening, Zedan</span>
+        <span class="hero-sys">STRAT-OS // v26.4_FULL_SYNC</span>
+        <div class="live-badge"><span class="dot"></span> LIVE DATA ACTIVE</div>
+    </div>
+</div>
+
+<nav id="main-nav">
+    <div class="nav-tab active">DRIVERS</div>
+    <div class="nav-tab">CONSTRUCTORS</div>
+    <div class="nav-tab">PADDOCK</div>
+    <div class="nav-tab">CALENDAR</div>
+</nav>
+
+<div id="main-content">
+    <div id="next-race-card">
+        <div>
+            <div class="race-badge">ROUND 04 · UP NEXT</div>
+            <div class="race-name-large">Miami <em>Grand Prix</em></div>
+            <div class="race-details">
+                <div><span class="rd-label">CIRCUIT</span><span class="rd-value">International Autodrome</span></div>
+                <div><span class="rd-label">LAPS</span><span class="rd-value">57 · 308.326 KM</span></div>
+                <div><span class="rd-label">LAP RECORD</span><span class="rd-value accent">1:29.708</span></div>
+                <div><span class="rd-label">DATES</span><span class="rd-value">May 1 – 3, 2026</span></div>
+            </div>
+        </div>
+        <div>
+            <div class="countdown-grid">
+                <div class="cd-block"><div class="cd-num" id="cd-d">--</div><div class="cd-unit">DAYS</div></div>
+                <div class="cd-block"><div class="cd-num" id="cd-h">--</div><div class="cd-unit">HRS</div></div>
+                <div class="cd-block"><div class="cd-num" id="cd-m">--</div><div class="cd-unit">MINS</div></div>
+                <div class="cd-block"><div class="cd-num" id="cd-s">--</div><div class="cd-unit">SECS</div></div>
+            </div>
+            <div style="margin-top:12px; text-align:right; font-family:var(--mono); font-size:0.6rem; color:#444;" id="utc-clock">00:00:00 UTC</div>
+        </div>
+    </div>
+
+    <div>
+        <div class="section-title">Season <em>Calendar</em></div>
+        <div id="calendar-scroll"></div>
+    </div>
+
+    <div id="standings-section">
+        <div class="standings-panel">
+            <div class="panel-header">
+                <div class="panel-title">Driver <em>Standings</em></div>
+                <div class="panel-subtitle">FULL GRID · ROUND 3</div>
+            </div>
+            <div id="drivers-list" style="max-height:600px; overflow-y:auto;"></div>
+        </div>
+
+        <div class="standings-panel">
+            <div class="panel-header">
+                <div class="panel-title">Constructor <em>Cup</em></div>
+                <div class="panel-subtitle">11 TEAMS · 2026</div>
+            </div>
+            <div id="constructors-list"></div>
+        </div>
+
+        <div class="standings-panel">
+            <div class="panel-header">
+                <div class="panel-title">Paddock <em>Intel</em></div>
+                <div class="panel-subtitle">LIVE UPDATES</div>
+            </div>
+            <div id="paddock-stories"></div>
+        </div>
+    </div>
+
+    <div id="telemetry-section">
+        <div class="telem-header">
+            <div class="telem-stat"><span class="ts-label">TRACK_TEMP</span><span class="ts-value" id="temp-val">32°C</span></div>
+            <div class="telem-stat"><span class="ts-label">MGU-K_OUTPUT</span><span class="ts-value">120kW</span></div>
+            <div class="telem-stat"><span class="ts-label">DRS_STATUS</span><span class="ts-value" style="color:#00ff88;">ENABLED</span></div>
+            <button id="reboot-btn" style="background:transparent; border:1px solid #444; color:#666; font-family:var(--mono); font-size:0.5rem; padding:5px 10px; cursor:pointer;">SYSTEM_REBOOT</button>
+        </div>
+        <div class="chart-area"><canvas id="mainChart"></canvas></div>
+    </div>
+</div>
+
+<div id="footer-strip">
+    <div class="ticker-label">NOMINAL</div>
+    <div class="ticker-content"><div class="ticker-scroll" id="footer-ticker-scroll"></div></div>
+</div>
+
+<script>
+// FULL 2026 DATA Restoration[cite: 1]
+const teams = [
+    { n: "Mercedes", s: "Mercedes-AMG", c: "MER", pts: 180, clr: "#00d2be", eng: "Mercedes PU", drv: ["Antonelli", "Russell"] },
+    { n: "Ferrari", s: "Scuderia Ferrari", c: "FER", pts: 110, clr: "#e10600", eng: "Ferrari PU", drv: ["Leclerc", "Hamilton"] },
+    { n: "McLaren", s: "McLaren F1", c: "MCL", pts: 94, clr: "#ff8700", eng: "Mercedes PU", drv: ["Norris", "Piastri"] },
+    { n: "Haas", s: "Haas F1", c: "HAS", pts: 30, clr: "#ffffff", eng: "Ferrari PU", drv: ["Bearman", "Ocon"] },
+    { n: "Red Bull", s: "Red Bull Racing", c: "RBR", pts: 30, clr: "#0600ef", eng: "Ford-RBR PU", drv: ["Verstappen", "Hadjar"] },
+    { n: "Alpine", s: "Alpine F1", c: "ALP", pts: 23, clr: "#0090ff", eng: "Alpine PU", drv: ["Gasly", "Colapinto"] },
+    { n: "Racing Bulls", s: "Racing Bulls", c: "VCB", pts: 14, clr: "#6692ff", eng: "Ford-RBR PU", drv: ["Lawson", "Lindblad"] },
+    { n: "Williams", s: "Williams Racing", c: "WIL", pts: 5, clr: "#005aff", eng: "Mercedes PU", drv: ["Sainz", "Albon"] },
+    { n: "Audi", s: "Audi F1", c: "AUD", pts: 2, clr: "#e0001a", eng: "Audi PU", drv: ["Bortoleto", "Hulkenberg"] },
+    { n: "Aston Martin", s: "Aston Martin", c: "AST", pts: 0, clr: "#006f62", eng: "Honda PU", drv: ["Alonso", "Stroll"] },
+    { n: "Cadillac", s: "Cadillac F1", c: "CAD", pts: 0, clr: "#ffbd33", eng: "GM PU", drv: ["Bottas", "Perez"] }
+];
+
+const allDrivers = [
+    { pos: 1, name: "K. Antonelli", num: "12", team: "Mercedes", pts: 72, clr: "#00d2be" },
+    { pos: 2, name: "G. Russell", num: "63", team: "Mercedes", pts: 63, clr: "#00d2be" },
+    { pos: 3, name: "C. Leclerc", num: "16", team: "Ferrari", pts: 49, clr: "#e10600" },
+    { pos: 4, name: "L. Hamilton", num: "44", team: "Ferrari", pts: 41, clr: "#e10600" },
+    { pos: 5, name: "L. Norris", num: "4", team: "McLaren", pts: 25, clr: "#ff8700" },
+    { pos: 6, name: "O. Piastri", num: "81", team: "McLaren", pts: 21, clr: "#ff8700" },
+    { pos: 7, name: "O. Bearman", num: "87", team: "Haas", pts: 17, clr: "#888" },
+    { pos: 8, name: "P. Gasly", num: "10", team: "Alpine", pts: 15, clr: "#0090ff" },
+    { pos: 9, name: "M. Verstappen", num: "33", team: "Red Bull", pts: 12, clr: "#0600ef" },
+    { pos: 10, name: "I. Hadjar", num: "6", team: "Red Bull", pts: 10, clr: "#0600ef" },
+    { pos: 11, name: "E. Ocon", num: "31", team: "Haas", pts: 13, clr: "#888" },
+    { pos: 12, name: "F. Colapinto", num: "43", team: "Alpine", pts: 8, clr: "#0090ff" },
+    { pos: 13, name: "L. Lawson", num: "30", team: "Racing Bulls", pts: 8, clr: "#6692ff" },
+    { pos: 14, name: "A. Lindblad", num: "17", team: "Racing Bulls", pts: 6, clr: "#6692ff" },
+    { pos: 15, name: "C. Sainz", num: "55", team: "Williams", pts: 3, clr: "#005aff" },
+    { pos: 16, name: "A. Albon", num: "23", team: "Williams", pts: 2, clr: "#005aff" },
+    { pos: 17, name: "G. Bortoleto", num: "5", team: "Audi", pts: 2, clr: "#e0001a" },
+    { pos: 18, name: "N. Hulkenberg", num: "27", team: "Audi", pts: 0, clr: "#e0001a" },
+    { pos: 19, name: "F. Alonso", num: "14", team: "Aston Martin", pts: 0, clr: "#006f62" },
+    { pos: 20, name: "L. Stroll", num: "18", team: "Aston Martin", pts: 0, clr: "#006f62" },
+    { pos: 21, name: "V. Bottas", num: "77", team: "Cadillac", pts: 0, clr: "#ffbd33" },
+    { pos: 22, name: "S. Perez", num: "11", team: "Cadillac", pts: 0, clr: "#ffbd33" }
+];
+
+const calendar = [
+    { rnd: "01", code: "BH", name: "Bahrain", date: "Mar 16", done: true },
+    { rnd: "02", code: "SA", name: "Saudi Arabia", date: "Mar 23", done: true },
+    { rnd: "03", code: "JP", name: "Japan", date: "Apr 6", done: true },
+    { rnd: "04", code: "US", name: "Miami", date: "May 3", next: true },
+    { rnd: "05", code: "CA", name: "Montreal", date: "May 24" },
+    { rnd: "06", code: "MC", name: "Monaco", date: "Jun 7" },
+    { rnd: "07", code: "ES", name: "Barcelona", date: "Jun 14" },
+    { rnd: "08", code: "AT", name: "Austria", date: "Jun 28" },
+    { rnd: "09", code: "GB", name: "Silverstone", date: "Jul 5" },
+    { rnd: "10", code: "BE", name: "Spa", date: "Jul 26" },
+    { rnd: "11", code: "HU", name: "Budapest", date: "Aug 3" },
+    { rnd: "12", code: "NL", name: "Zandvoort", date: "Aug 30" },
+    { rnd: "13", code: "IT", name: "Monza", date: "Sep 6" },
+    { rnd: "14", code: "AZ", name: "Baku", date: "Sep 20" },
+    { rnd: "15", code: "SG", name: "Singapore", date: "Oct 4" },
+    { rnd: "16", code: "US", name: "Austin", date: "Oct 18" },
+    { rnd: "17", code: "MX", name: "Mexico City", date: "Oct 25" },
+    { rnd: "18", code: "BR", name: "Interlagos", date: "Nov 8" },
+    { rnd: "19", code: "US", name: "Las Vegas", date: "Nov 22" },
+    { rnd: "20", code: "QA", name: "Qatar", date: "Nov 30" },
+    { rnd: "21", code: "AE", name: "Abu Dhabi", date: "Dec 6" },
+    { rnd: "22", code: "KR", name: "Seoul", date: "Dec 14" },
+    { rnd: "23", code: "SA", name: "Riyadh", date: "Dec 21" }
+];
+
+const tickerItems = [
+    "ANTONELLI SECURES BACK-TO-BACK WINS", "MIAMI TRACK PREP UNDERWAY", "CADILLAC EXPLORING NEW AERO PACKAGE", 
+    "FORD PU RELIABILITY IMPROVING FOR RBR", "HAMILTON STRUGGLES WITH TYRE DEGRADATION", "PIASTRY EYEING PODIUM IN MIAMI",
+    "AUDI CONFIRMS BEYOND 2026 DEVELOPMENT", "SPOOLING TELEMETRY FROM MARANELLO", "WIND SPEEDS RISING AT CIRCUIT"
+];
+
+const paddockStories = [
+    { tag: "THE STORY", tagClass: "tag-red", head: "Antonelli Rewriting the Rookie Playbook", body: "With three wins in three races, the Mercedes junior has the paddock asking if the 2026 title is already decided." },
+    { tag: "PU INTEL", tagClass: "tag-dark", head: "Red Bull's Ford PU Gap", body: "Sources suggest Red Bull is down 40hp compared to Mercedes, leading to Verstappen's defensive masterclass in Japan." },
+    { tag: "STRATEGY", tagClass: "tag-dark", head: "Cadillac's Survival Mode", body: "GM's focus remains on data collection rather than points, targeting a major engine overhaul for the 2028 season." }
+];
+
+// Rendering Logic Restored[cite: 1]
+function buildDrivers() {
+    const list = document.getElementById('drivers-list');
+    allDrivers.forEach(d => {
+        list.innerHTML += `
+            <div class="row-item" onclick="highlightTeam('${d.team}')">
+                <div class="pos-col ${d.pos <= 3 ? 'top3' : ''}">${String(d.pos).padStart(2,'0')}</div>
+                <div class="main-col">
+                    <div class="val-main">${d.name} <span class="num-badge" style="background:${d.clr}">${d.num}</span></div>
+                    <div class="val-sub">${d.team}</div>
+                </div>
+                <div class="sub-col">
+                    <div class="val-main">${d.pts}</div>
+                    <div class="val-sub">PTS</div>
+                </div>
+            </div>`;
+    });
+}
+
+function buildConstructors() {
+    const list = document.getElementById('constructors-list');
+    const maxPts = teams[0].pts;
+    teams.forEach((t, i) => {
+        list.innerHTML += `
+            <div class="row-item" onclick="highlightTeam('${t.c}')">
+                <div class="pos-col">${String(i+1).padStart(2,'0')}</div>
+                <div class="con-line" style="background:${t.clr}"></div>
+                <div class="main-col">
+                    <div class="val-main">${t.s}</div>
+                    <div class="val-sub">${t.eng}</div>
+                    <div class="con-bar-outer"><div class="con-bar-inner" style="width:${(t.pts/maxPts)*100}%; background:${t.clr}"></div></div>
+                </div>
+                <div class="sub-col">
+                    <div class="val-main">${t.pts}</div>
+                </div>
+            </div>`;
+    });
+}
+
+function buildCalendar() {
+    const scroll = document.getElementById('calendar-scroll');
+    calendar.forEach(c => {
+        scroll.innerHTML += `
+            <div class="cal-race ${c.done ? 'active' : ''} ${c.next ? 'next' : ''}">
+                <div class="cal-rnd">R${c.rnd} · ${c.code}</div>
+                <div class="cal-name">${c.name}</div>
+                <div class="cal-date">${c.date}</div>
+            </div>`;
+    });
+}
+
+function buildPaddock() {
+    const list = document.getElementById('paddock-stories');
+    paddockStories.forEach(s => {
+        list.innerHTML += `
+            <div class="story-card">
+                <span class="story-tag ${s.tagClass}">${s.tag}</span>
+                <div class="story-head">${s.head}</div>
+                <div class="story-body">${s.body}</div>
+            </div>`;
+    });
+}
+
+function fillTickers() {
+    const top = document.getElementById('top-ticker-scroll');
+    const bot = document.getElementById('footer-ticker-scroll');
+    const content = tickerItems.map(i => `<span class="ticker-item"><span>LIVE</span> ${i} ·</span>`).join('');
+    top.innerHTML = content + content;
+    bot.innerHTML = content + content;
+}
+
+// Chart Logic
+let chart;
+function buildChart() {
+    const ctx = document.getElementById('mainChart').getContext('2d');
+    chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ['BAH', 'SAU', 'JAP', 'MIA'],
+            datasets: teams.slice(0, 5).map(t => ({
+                label: t.c,
+                borderColor: t.clr,
+                data: [t.pts * 0.3, t.pts * 0.6, t.pts * 0.9, t.pts],
+                borderWidth: 2,
+                tension: 0.3
+            }))
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#888', font: { family: 'JetBrains Mono', size: 10 } } } },
+            scales: {
+                y: { grid: { color: '#222' }, ticks: { color: '#555', font: { family: 'JetBrains Mono' } } },
+                x: { grid: { color: '#222' }, ticks: { color: '#555', font: { family: 'JetBrains Mono' } } }
+            }
+        }
+    });
+}
+
+function highlightTeam(code) {
+    chart.data.datasets.forEach(ds => {
+        ds.borderWidth = ds.label === code ? 4 : 1;
+        ds.borderColor = ds.label === code ? ds.borderColor : 'rgba(100,100,100,0.2)';
+    });
+    chart.update();
+}
+
+// Countdown Restored[cite: 1]
+const miamiDate = new Date("May 3, 2026 15:00:00 UTC").getTime();
+function updateClock() {
+    const now = new Date();
+    const diff = miamiDate - now.getTime();
+    document.getElementById('utc-clock').innerText = now.toISOString().split('T')[1].split('.')[0] + ' UTC';
+    if (diff > 0) {
+        document.getElementById('cd-d').innerText = String(Math.floor(diff / 86400000)).padStart(2,'0');
+        document.getElementById('cd-h').innerText = String(Math.floor((diff % 86400000) / 3600000)).padStart(2,'0');
+        document.getElementById('cd-m').innerText = String(Math.floor((diff % 3600000) / 60000)).padStart(2,'0');
+        document.getElementById('cd-s').innerText = String(Math.floor((diff % 60000) / 1000)).padStart(2,'0');
+    }
+}
+
+// Init
+buildDrivers();
+buildConstructors();
+buildCalendar();
+buildPaddock();
+fillTickers();
+buildChart();
+setInterval(updateClock, 1000);
+updateClock();
+
+document.getElementById('reboot-btn').addEventListener('click', () => {
+    document.body.style.filter = 'brightness(0.3)';
+    setTimeout(() => document.body.style.filter = '', 300);
+});
+</script>
+</body>
+</html>
